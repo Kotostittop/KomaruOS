@@ -22,7 +22,11 @@ jobs:
           mkdir -p komaru-build
           cd komaru-build
           lb config \
+            --mode debian \
             --distribution bookworm \
+            --mirror-bootstrap http://debian.org \
+            --mirror-chroot http://debian.org \
+            --mirror-binary http://debian.org \
             --archive-areas "main contrib non-free-firmware" \
             --architecture amd64 \
             --binary-images iso-hybrid \
