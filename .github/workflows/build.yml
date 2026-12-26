@@ -26,7 +26,7 @@ jobs:
           MIRROR="http://${SUB}.${DOMAIN}/debian/"
           lb config \
             --mode debian \
-            --distribution bookworm \
+            --distribution trixie \
             --mirror-bootstrap "$MIRROR" \
             --mirror-chroot "$MIRROR" \
             --mirror-binary "$MIRROR" \
