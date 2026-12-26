@@ -12,11 +12,18 @@ EXT_LOWER=$(echo "$EXT" | tr '[:upper:]' '[:lower:]')
 
 case "$EXT_LOWER" in
     exe)
+        export WINEPREFIX="$HOME/.wine"
         exec wine "$FILE"
         ;;
     apk)
+        echo "Запуск Android-подсистемы KomaruOS..."
+        if ! pgrep -x "weston" >/dev/null; then
+            weston --width=480 --height=800 &
+            sleep 2
+        fi
+        export WAYLAND_DISPLAY=wayland-1
         waydroid app install "$FILE"
-        echo "APK установлен в среду Waydroid."
+        waydroid show-full-ui &
         ;;
     ipa)
         TMP_DIR=$(mktemp -d /tmp/komaru_ipa.XXXXXX)
@@ -26,14 +33,17 @@ case "$EXT_LOWER" in
             if command -v touchHLE >/dev/null 2>&1; then
                 exec touchHLE "$APP_PATH"
             else
-                echo "Движок touchHLE пока не установлен в образ."
+                echo "Движок touchHLE не найден в образе."
+                read -p "Нажми Enter..."
             fi
         else
             echo "Ошибка: внутри .ipa не найден пакет .app"
+            read -p "Нажми Enter..."
         fi
         ;;
     *)
         echo "Неизвестный формат для KomaruOS: .$EXT_LOWER"
+        read -p "Нажми Enter..."
         exit 1
         ;;
 esac
