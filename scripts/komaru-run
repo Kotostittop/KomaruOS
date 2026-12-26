@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+FILE="$1"
+
+if [ -z "$FILE" ]; then
+    echo "KomaruOS Launcher: укажи файл (.exe, .apk, .ipa)"
+    exit 1
+fi
+
+EXT="${FILE##*.}"
+EXT_LOWER=$(echo "$EXT" | tr '[:upper:]' '[:lower:]')
+
+case "$EXT_LOWER" in
+    exe)
+        exec wine "$FILE"
+        ;;
+    apk)
+        waydroid app install "$FILE"
+        echo "APK установлен в среду Waydroid."
+        ;;
+    ipa)
+        TMP_DIR=$(mktemp -d /tmp/komaru_ipa.XXXXXX)
+        unzip -q "$FILE" -d "$TMP_DIR"
+        APP_PATH=$(find "$TMP_DIR/Payload" -maxdepth 1 -name "*.app" | head -n 1)
+        if [ -n "$APP_PATH" ]; then
+            if command -v touchHLE >/dev/null 2>&1; then
+                exec touchHLE "$APP_PATH"
+            else
+                echo "Движок touchHLE пока не установлен в образ."
+            fi
+        else
+            echo "Ошибка: внутри .ipa не найден пакет .app"
+        fi
+        ;;
+    *)
+        echo "Неизвестный формат для KomaruOS: .$EXT_LOWER"
+        exit 1
+        ;;
+esac
