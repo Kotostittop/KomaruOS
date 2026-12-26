@@ -21,12 +21,13 @@ jobs:
         run: |
           mkdir -p komaru-build
           cd komaru-build
+          MIRROR="http://debian.org"
           lb config \
             --mode debian \
             --distribution bookworm \
-            --mirror-bootstrap http://debian.org \
-            --mirror-chroot http://debian.org \
-            --mirror-binary http://debian.org \
+            --mirror-bootstrap "$MIRROR" \
+            --mirror-chroot "$MIRROR" \
+            --mirror-binary "$MIRROR" \
             --archive-areas "main contrib non-free-firmware" \
             --architecture amd64 \
             --binary-images iso-hybrid \
