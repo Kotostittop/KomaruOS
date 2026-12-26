@@ -21,7 +21,9 @@ jobs:
         run: |
           mkdir -p komaru-build
           cd komaru-build
-          MIRROR="http://debian.org"
+          HOST="http://debian.org"
+          DIR="/debian/"
+          MIRROR="${HOST}${DIR}"
           lb config \
             --mode debian \
             --distribution bookworm \
