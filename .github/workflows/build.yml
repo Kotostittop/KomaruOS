@@ -30,7 +30,9 @@ jobs:
             --mirror-bootstrap "$MIRROR" \
             --mirror-chroot "$MIRROR" \
             --mirror-binary "$MIRROR" \
-            --archive-areas "main contrib non-free-firmware" \
+            --security false \
+            --updates false \
+            --archive-areas "main contrib non-free" \
             --architecture amd64 \
             --binary-images iso-hybrid \
             --bootloader grub-pc \
