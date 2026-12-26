@@ -20,7 +20,7 @@ jobs:
           apt-get update
           apt-get install -y live-build debootstrap curl unzip
 
-      - name: Configure KomaruOS 1.0
+      - name: Configure KomaruOS 1.1
         run: |
           mkdir -p komaru-build
           cd komaru-build
@@ -31,10 +31,10 @@ jobs:
             --binary-images iso-hybrid \
             --bootloader grub-pc \
             --apt-indices false \
-            --iso-application "KomaruOS 1.0" \
+            --compression gzip \
+            --iso-application "KomaruOS 1.1" \
             --iso-volume "KOMARU_OS"
 
-          # Список пакетов: рабочий стол, док-панель, верхний бар, Wine, Python GUI
           mkdir -p config/package-lists
           cat << 'EOF' > config/package-lists/komaru.list.chroot
           xorg
@@ -42,10 +42,12 @@ jobs:
           lightdm
           tint2
           plank
-          feh
+          weston
           pcmanfm
           lxterminal
           wine
+          wine64
+          open-vm-tools-desktop
           unzip
           curl
           ca-certificates
@@ -54,14 +56,12 @@ jobs:
           network-manager
           EOF
 
-          # Вшиваем скрипты KomaruOS
           mkdir -p config/includes.chroot/usr/local/bin
           cp ../scripts/komaru-run config/includes.chroot/usr/local/bin/komaru-run
           cp ../scripts/komaru-about.py config/includes.chroot/usr/local/bin/komaru-about
           chmod +x config/includes.chroot/usr/local/bin/komaru-run
           chmod +x config/includes.chroot/usr/local/bin/komaru-about
 
-          # Скачиваем и вшиваем эмулятор iOS (touchHLE) в образ
           mkdir -p /tmp/thle
           curl -L "https://github.com" -o /tmp/thle/thle.zip || true
           if [ -f /tmp/thle/thle.zip ]; then
@@ -70,7 +70,6 @@ jobs:
             chmod +x config/includes.chroot/usr/local/bin/touchHLE 2>/dev/null || true
           fi
 
-          # Включаем автовход (без экрана Debian 12)
           mkdir -p config/includes.chroot/etc/lightdm/lightdm.conf.d
           cat << 'EOF' > config/includes.chroot/etc/lightdm/lightdm.conf.d/01-autologin.conf
           [Seat:*]
@@ -78,21 +77,19 @@ jobs:
           autologin-user-timeout=0
           EOF
 
-          # Настройка гибридного рабочего стола (верхняя панель + нижний док + фон)
-          mkdir -p config/includes.chroot/etc/xdg/openbox
-          cat << 'EOF' > config/includes.chroot/etc/xdg/openbox/autostart
+          mkdir -p config/includes.chroot/etc/skel/.config/openbox
+          cat << 'EOF' > config/includes.chroot/etc/skel/.config/openbox/autostart
           xsetroot -solid "#111319" &
           tint2 &
           plank &
           komaru-about &
           EOF
 
-          # Меню правой кнопки мыши в стиле KomaruOS
-          cat << 'EOF' > config/includes.chroot/etc/xdg/openbox/menu.xml
+          cat << 'EOF' > config/includes.chroot/etc/skel/.config/openbox/menu.xml
           <?xml version="1.0" encoding="UTF-8"?>
           <openbox_menu xmlns="http://openbox.org">
-            <menu id="root-menu" label="KomaruOS 1.0">
-              <item label="О системе KomaruOS 1.0">
+            <menu id="root-menu" label="KomaruOS 1.1">
+              <item label="О системе KomaruOS 1.1">
                 <action name="Execute"><command>komaru-about</command></action>
               </item>
               <separator />
@@ -113,7 +110,6 @@ jobs:
           </openbox_menu>
           EOF
 
-          # Ярлыки для док-панели и ассоциации файлов
           mkdir -p config/includes.chroot/usr/share/applications
           cat << 'EOF' > config/includes.chroot/usr/share/applications/komaru-about.desktop
           [Desktop Entry]
@@ -133,14 +129,16 @@ jobs:
           MimeType=application/x-ms-dos-executable;application/vnd.android.package-archive;application/octet-stream;
           EOF
 
-          # Хук для установки репозитория Waydroid (Android) внутрь образа
           mkdir -p config/hooks/live
-          cat << 'EOF' > config/hooks/live/01-waydroid.hook.chroot
+          cat << 'EOF' > config/hooks/live/01-multilib-waydroid.hook.chroot
           #!/bin/sh
+          dpkg --add-architecture i386
+          apt-get update
+          apt-get install -y wine32:i386 || true
           curl -s https://waydro.id | bash || true
           apt-get update && apt-get install -y waydroid || true
           EOF
-          chmod +x config/hooks/live/01-waydroid.hook.chroot
+          chmod +x config/hooks/live/01-multilib-waydroid.hook.chroot
 
       - name: Build ISO image
         run: |
@@ -150,5 +148,5 @@ jobs:
       - name: Upload KomaruOS ISO
         uses: actions/upload-artifact@v4
         with:
-          name: KomaruOS-1.0-amd64
+          name: KomaruOS-1.1-amd64
           path: komaru-build/*.iso
